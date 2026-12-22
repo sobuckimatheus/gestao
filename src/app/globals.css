@@ -1,0 +1,341 @@
+/* Painel operacional de midia paga.
+   Fundo ardosia frio para que os quatro estados de alerta (critico, aviso, ok,
+   info) coexistam sem competir entre si. */
+
+:root {
+  --bg: #0f1419;
+  --surface: #1a222c;
+  --surface-hi: #222c38;
+  --border: #2c3845;
+  --text: #e8edf2;
+  --text-dim: #8b9aad;
+  --text-faint: #5d6b7d;
+
+  --critico: #f2555a;
+  --aviso: #f5a524;
+  --ok: #3fb68b;
+  --info: #5b8def;
+
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Numeros tabulam verticalmente: nesta tela o numero e o conteudo. */
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+/* --- Cabecalho --- */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.head h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.head .sub {
+  margin: 4px 0 0;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.counts {
+  display: flex;
+  gap: 24px;
+}
+
+.count .n {
+  display: block;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.count .l {
+  color: var(--text-faint);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.count.alerta .n {
+  color: var(--aviso);
+}
+
+/* --- Faixa de triagem --- */
+
+.triagem {
+  margin: 24px 0 8px;
+}
+
+.triagem h2,
+.grupo h2 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+
+.risco {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 14px;
+  margin-bottom: 6px;
+  background: var(--surface);
+  border-left: 3px solid var(--border);
+  border-radius: 0 4px 4px 0;
+}
+
+.risco.critico {
+  border-left-color: var(--critico);
+}
+
+.risco.aviso {
+  border-left-color: var(--aviso);
+}
+
+.risco .nome {
+  font-weight: 500;
+}
+
+.risco .msg {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.risco .bm {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+/* --- Grupos por BM --- */
+
+.grupo {
+  margin-top: 32px;
+}
+
+.grupo h2 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.grupo h2 .id {
+  font-family: var(--mono);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
+/* --- Linha de conta --- */
+
+.linha {
+  display: grid;
+  grid-template-columns: 1fr 180px 150px;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.linha:hover {
+  background: var(--surface);
+}
+
+.linha .nome {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linha .meta {
+  margin-top: 2px;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.linha .valor {
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.linha .valor .rot {
+  display: block;
+  font-family: var(--sans);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* Elemento de assinatura: consumo do limite de gasto.
+   Quando a Meta nao expoe limite, o trilho e hachurado -- barra vazia
+   sugeriria folga total, o que seria mentira. */
+
+.consumo {
+  display: block;
+}
+
+.trilho {
+  height: 4px;
+  background: var(--surface-hi);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.trilho .preenche {
+  height: 100%;
+  background: var(--ok);
+  transition: width 0.3s ease;
+}
+
+.trilho .preenche.aviso {
+  background: var(--aviso);
+}
+
+.trilho .preenche.critico {
+  background: var(--critico);
+}
+
+.trilho.indef {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface-hi),
+    var(--surface-hi) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+}
+
+.consumo .rot {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Selo de status --- */
+
+.selo {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.selo.ativa {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+}
+
+.selo.parada {
+  color: var(--critico);
+  background: color-mix(in srgb, var(--critico) 14%, transparent);
+}
+
+/* --- Estados vazio e erro --- */
+
+.aviso-box {
+  padding: 20px;
+  margin-top: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.aviso-box h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.aviso-box p {
+  margin: 0 0 12px;
+  color: var(--text-dim);
+}
+
+.aviso-box code {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 2px 5px;
+  background: var(--bg);
+  border-radius: 3px;
+}
+
+.aviso-box.erro {
+  border-left: 3px solid var(--critico);
+}
+
+@media (max-width: 720px) {
+  .linha {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .linha .valor {
+    text-align: left;
+  }
+
+  .risco .bm {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
