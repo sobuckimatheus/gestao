@@ -1,24 +1,30 @@
 /**
- * Protecao de acesso ao painel.
+ * Controle de acesso ao painel.
  *
- * O painel expoe gasto e status de contas de clientes. Publicado na Vercel,
- * ficaria aberto a qualquer pessoa com a URL — por isso o acesso passa por
- * autenticacao basica do navegador.
+ * O painel expoe gasto e status de contas de clientes; publicado, ficaria
+ * aberto a qualquer um com a URL. Quem nao tem sessao valida vai para /login.
  *
- * Em desenvolvimento, sem PAINEL_SENHA definida, o acesso fica livre.
+ * As rotas /api/* ficam de fora: elas usam Bearer CRON_SECRET, para que a
+ * automacao nao precise de sessao de navegador.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { COOKIE_SESSAO, sessaoValida } from '@/lib/auth';
 
 export const config = {
-  // Protege tudo menos os assets estaticos do Next.
   matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // API tem o proprio esquema de autenticacao (Bearer), e /api/login
+  // precisa ser alcancavel justamente por quem ainda nao tem sessao.
+  if (pathname.startsWith('/api/')) return NextResponse.next();
+
   const senha = process.env.PAINEL_SENHA;
 
-  // Sem senha configurada: so libera fora de producao.
+  // Sem senha configurada: livre em desenvolvimento, bloqueado em producao.
   if (!senha) {
     if (process.env.NODE_ENV !== 'production') return NextResponse.next();
     return new NextResponse(
@@ -27,20 +33,18 @@ export function middleware(request: NextRequest) {
     );
   }
 
-  // As rotas de API tem o proprio esquema (Bearer CRON_SECRET), para que a
-  // automacao nao precise de usuario e senha.
-  if (request.nextUrl.pathname.startsWith('/api/')) return NextResponse.next();
+  const logado = await sessaoValida(request.cookies.get(COOKIE_SESSAO)?.value, senha);
 
-  const header = request.headers.get('authorization');
-
-  if (header?.startsWith('Basic ')) {
-    const decoded = atob(header.slice(6));
-    const senhaEnviada = decoded.slice(decoded.indexOf(':') + 1);
-    if (senhaEnviada === senha) return NextResponse.next();
+  if (pathname === '/login') {
+    // Ja logado abrindo /login: manda para o painel.
+    if (logado) return NextResponse.redirect(new URL('/', request.url));
+    return NextResponse.next();
   }
 
-  return new NextResponse('Acesso restrito.', {
-    status: 401,
-    headers: { 'WWW-Authenticate': 'Basic realm="Painel de Anuncios"' },
-  });
+  if (logado) return NextResponse.next();
+
+  // Guarda o destino para voltar a ele depois do login.
+  const url = new URL('/login', request.url);
+  if (pathname !== '/') url.searchParams.set('de', pathname);
+  return NextResponse.redirect(url);
 }

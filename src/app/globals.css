@@ -175,7 +175,7 @@ body {
 
 .linha {
   display: grid;
-  grid-template-columns: 1fr 180px 150px;
+  grid-template-columns: 1fr 200px 150px;
   gap: 16px;
   align-items: center;
   padding: 12px 14px;
@@ -222,6 +222,8 @@ body {
 }
 
 .trilho {
+  display: block;
+  width: 100%;
   height: 4px;
   background: var(--surface-hi);
   border-radius: 2px;
@@ -229,6 +231,7 @@ body {
 }
 
 .trilho .preenche {
+  display: block;
   height: 100%;
   background: var(--ok);
   transition: width 0.3s ease;
@@ -255,6 +258,7 @@ body {
 .consumo .rot {
   display: block;
   margin-top: 5px;
+  white-space: nowrap;
   font-size: 11px;
   color: var(--text-faint);
   font-family: var(--mono);
@@ -338,4 +342,105 @@ body {
 :focus-visible {
   outline: 2px solid var(--info);
   outline-offset: 2px;
+}
+
+/* --- Tela de login --- */
+
+.login-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.login {
+  width: 100%;
+  max-width: 320px;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.login h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.login .sub {
+  margin: 4px 0 24px;
+  color: var(--text-faint);
+  font-size: 13px;
+}
+
+.login label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+
+.login input {
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 9px 11px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.login input:focus {
+  border-color: var(--info);
+  outline: none;
+}
+
+.login button {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  background: var(--info);
+  border: none;
+  border-radius: 4px;
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.login button:hover {
+  filter: brightness(1.1);
+}
+
+.login .erro {
+  margin: 0 0 14px;
+  padding: 9px 11px;
+  background: color-mix(in srgb, var(--critico) 12%, transparent);
+  border-left: 2px solid var(--critico);
+  border-radius: 0 3px 3px 0;
+  color: var(--critico);
+  font-size: 13px;
+}
+
+/* Sair, no cabecalho do painel */
+
+.sair {
+  align-self: center;
+  color: var(--text-faint);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.sair:hover {
+  color: var(--text-dim);
+  text-decoration: underline;
 }

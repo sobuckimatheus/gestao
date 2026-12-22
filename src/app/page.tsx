@@ -206,6 +206,9 @@ export default async function Painel() {
               <span className="n">{paradas}</span>
               <span className="l">Paradas</span>
             </div>
+            <a className="sair" href="/sair">
+              Sair
+            </a>
           </div>
         )}
       </header>

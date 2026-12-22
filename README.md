@@ -22,7 +22,8 @@ npm run dev
 | `META_BUSINESS_ID` | sim | ID da BM principal — `/me/businesses` volta vazio para usuário do sistema |
 | `META_WARN_RATIO` | não | Corte de aviso (padrão `0.8`) |
 | `META_CRITICAL_RATIO` | não | Corte de crítico (padrão `0.95`) |
-| `CRON_SECRET` | em produção | Protege `/api/meta/balance` de acesso público |
+| `PAINEL_SENHA` | em produção | Senha da tela de login (`/login`) |
+| `CRON_SECRET` | em produção | Protege as rotas `/api/*` (`Authorization: Bearer <segredo>`) |
 
 Setup da Meta passo a passo: [docs/setup-meta.md](docs/setup-meta.md).
 
@@ -31,6 +32,8 @@ Setup da Meta passo a passo: [docs/setup-meta.md](docs/setup-meta.md).
 | Rota | O que faz |
 |---|---|
 | `/` | Painel: BMs, contas e triagem de risco |
+| `/login` | Tela de login (usuário e senha) |
+| `/sair` | Encerra a sessão |
 | `/api/meta/accounts` | Inventário completo em JSON |
 | `/api/meta/insights?account=X&level=campaign` | Métricas (níveis: account, campaign, adset, ad) |
 | `/api/meta/balance?only=risco` | Alertas, com `mensagem` pronta para automação |
