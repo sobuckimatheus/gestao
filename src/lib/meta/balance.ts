@@ -74,6 +74,13 @@ export async function tryGetFundingSource(
 }
 
 /**
+ * Acima deste valor, o spend_cap e sentinela da Meta, nao limite real.
+ * R$ 10 milhoes: muito acima de qualquer teto que uma conta real use, e
+ * abaixo do 2000000000 que a Meta grava quando nao ha limite.
+ */
+const TETO_SENTINELA = 1_000_000_000;
+
+/**
  * Avalia uma conta e devolve o alerta correspondente.
  *
  * A ordem dos testes e proposital: status da conta vem primeiro porque uma
@@ -117,8 +124,13 @@ export function evaluateAccount(
   const spendCap = Number(account.spend_cap ?? 0);
   const spent = Number(account.amount_spent ?? 0);
 
-  // 2. Sem teto definido: a Meta nao expoe folga aqui. Nao inventamos numero.
-  if (!spendCap || spendCap === 0) {
+  // 2. Sem teto util.
+  //
+  // Alem do 0, a Meta preenche spend_cap com um valor-sentinela gigante
+  // (visto: 2000000000 = R$ 20 milhoes) quando nao ha limite configurado.
+  // Tratar isso como teto real faria o painel anunciar "restam R$ 19,9
+  // milhoes" — verdade na API, inutil na operacao.
+  if (!spendCap || spendCap >= TETO_SENTINELA) {
     return {
       ...base,
       level: 'info',

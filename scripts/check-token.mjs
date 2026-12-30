@@ -110,8 +110,9 @@ try {
       const cap = Number(c.spend_cap || 0);
       const spent = Number(c.amount_spent || 0);
 
+      // cap >= 1e9 e sentinela da Meta, nao limite real.
       let extra = 'sem limite definido';
-      if (cap > 0) {
+      if (cap > 0 && cap < 1e9) {
         const pct = Math.round((spent / cap) * 100);
         if (spent >= cap) {
           // Teto atingido com conta ativa: a Meta costuma elevar o cap junto

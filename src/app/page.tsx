@@ -28,8 +28,9 @@ function Consumo({
   const cap = Number(account.spend_cap ?? 0);
   const spent = Number(account.amount_spent ?? 0);
 
-  // Sem limite: a Meta nao expoe folga. Trilho hachurado em vez de barra vazia.
-  if (!cap) {
+  // Sem limite util: 0, ou o valor-sentinela gigante que a Meta grava quando
+  // nao ha teto configurado. Trilho hachurado em vez de barra vazia.
+  if (!cap || cap >= 1_000_000_000) {
     return (
       <span className="consumo">
         <span className="trilho indef" />
