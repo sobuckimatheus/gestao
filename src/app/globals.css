@@ -444,3 +444,326 @@ body {
   color: var(--text-dim);
   text-decoration: underline;
 }
+
+/* --- Tela da conta --- */
+
+.voltar {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: var(--text-faint);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.voltar:hover {
+  color: var(--text-dim);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 20px 0 8px;
+}
+
+.filtro {
+  padding: 5px 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-dim);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.filtro:hover {
+  border-color: var(--text-faint);
+}
+
+.filtro.on {
+  background: var(--info);
+  border-color: var(--info);
+  color: #fff;
+}
+
+.selo.neutro {
+  color: var(--text-dim);
+  background: var(--surface-hi);
+}
+
+.mini {
+  margin-top: 3px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.sem-dado {
+  color: var(--text-faint);
+  font-size: 11px;
+  font-style: italic;
+}
+
+/* Hierarquia campanha > conjunto > anuncio pela indentacao da borda */
+
+.camp {
+  margin-top: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.camp-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  background: var(--surface-hi);
+}
+
+.camp-nome {
+  font-weight: 600;
+}
+
+.conj {
+  border-top: 1px solid var(--border);
+}
+
+.conj-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 15px 11px 28px;
+  border-left: 2px solid var(--border);
+}
+
+.conj-nome {
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.anuncio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 15px 9px 44px;
+  border-left: 2px solid var(--border);
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* --- Painel da IA --- */
+
+.ia {
+  margin-top: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.ia-abas {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.ia-aba {
+  padding: 11px 18px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-faint);
+  font-family: var(--sans);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ia-aba:hover {
+  color: var(--text-dim);
+}
+
+.ia-aba.on {
+  border-bottom-color: var(--info);
+  color: var(--text);
+}
+
+.ia-corpo {
+  padding: 15px;
+}
+
+.ia-campo {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ia-campo:focus {
+  border-color: var(--info);
+  outline: none;
+}
+
+.ia-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.ia-botao {
+  margin-top: 10px;
+  padding: 8px 16px;
+  background: var(--info);
+  border: none;
+  border-radius: 4px;
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ia-linha .ia-botao {
+  margin-top: 0;
+}
+
+.ia-botao:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.ia-botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ia-nota {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.ia-saida {
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+
+.ia-erro {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  border-left: 3px solid var(--critico);
+  color: var(--critico);
+  font-size: 13px;
+  white-space: normal;
+}
+
+/* --- Plano de alteracao --- */
+
+.plano-entendi {
+  margin: 0 0 14px;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.plano-passos {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.plano-passos li {
+  margin-bottom: 12px;
+  white-space: normal;
+}
+
+.plano-acao {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 4px;
+  background: color-mix(in srgb, var(--info) 18%, transparent);
+  border-radius: 3px;
+  color: var(--info);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.plano-id {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.plano-mudanca {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--aviso);
+}
+
+.plano-motivo {
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.plano-bloco {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 0 4px 4px 0;
+  font-size: 13px;
+  white-space: normal;
+}
+
+.plano-bloco ul {
+  margin: 5px 0 0;
+  padding-left: 18px;
+}
+
+.plano-bloco.faltou {
+  background: color-mix(in srgb, var(--info) 10%, transparent);
+  border-left: 2px solid var(--info);
+}
+
+.plano-bloco.avisos {
+  background: color-mix(in srgb, var(--aviso) 10%, transparent);
+  border-left: 2px solid var(--aviso);
+}
+
+.plano-rodape {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 12px;
+  white-space: normal;
+}
+
+.linha-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.linha-link:hover .nome {
+  color: var(--info);
+}
+
+@media (max-width: 720px) {
+  .conj-head {
+    padding-left: 20px;
+  }
+
+  .anuncio {
+    padding-left: 28px;
+  }
+}

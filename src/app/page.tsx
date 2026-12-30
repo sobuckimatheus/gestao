@@ -85,7 +85,9 @@ function Linha({
   return (
     <div className="linha">
       <div>
-        <div className="nome">{account.name}</div>
+        <a className="linha-link" href={`/conta/${account.account_id}`}>
+          <div className="nome">{account.name}</div>
+        </a>
         <div className="meta mono">
           {account.account_id} ·{' '}
           <span className={`selo ${ativa ? 'ativa' : 'parada'}`}>{status}</span>

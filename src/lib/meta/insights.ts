@@ -1,6 +1,14 @@
 /**
  * Leitura de metricas (insights) de campanhas, conjuntos e anuncios.
  *
+ * UNIDADE MONETARIA — a Meta usa DUAS, e confundi-las erra o valor em 100x:
+ *
+ *   insights.spend, cpc, cpm, action_values -> UNIDADES (ex.: "644.3" = R$ 644,30)
+ *   adaccount.amount_spent, spend_cap, balance -> CENTAVOS (ex.: "118321" = R$ 1.183,21)
+ *
+ * Este modulo trabalha em UNIDADES. Use formatUnits() aqui e formatCurrency()
+ * (de balance.ts) para os campos da conta.
+ *
  * Decisao importante: metricas de taxa (CPA, ROAS, CTR) nunca sao recalculadas
  * aqui dividindo totais de periodos diferentes. Ou vem da propria Meta, ou vem
  * de numerador e denominador da MESMA janela. Misturar janelas e a origem mais
@@ -111,6 +119,11 @@ export async function getInsights(
   });
 }
 
+/** Valor em unidades monetarias -> texto legivel. Nao divide por 100. */
+export function formatUnits(valor: number, currency: string): string {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(valor);
+}
+
 /** Soma um tipo de acao (ex.: 'purchase', 'lead') de uma linha de insight. */
 export function sumAction(row: InsightRow, actionType: string): number {
   const found = row.actions?.filter((a) => a.action_type === actionType) ?? [];
@@ -124,6 +137,7 @@ export function sumActionValue(row: InsightRow, actionType: string): number {
 }
 
 export interface InsightSummary {
+  /** Em UNIDADES monetarias, nao centavos. Ver nota no topo do arquivo. */
   spend: number;
   impressions: number;
   clicks: number;
