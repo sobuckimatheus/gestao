@@ -57,7 +57,14 @@ export interface Ad {
   creative?: {
     id: string;
     name?: string;
-    /** Miniatura. Presente tambem em video (a Meta gera o frame). */
+    /**
+     * Miniatura do criativo.
+     *
+     * CUIDADO: para video sem capa definida a Meta devolve a MESMA imagem de
+     * fallback (muitas vezes a logo da pagina) em criativos diferentes. Para
+     * a capa real do video, use object_story_spec.video_data.image_url, que
+     * varia por criativo. Ver miniatura().
+     */
     thumbnail_url?: string;
     /** So em criativo de imagem; video traz video_id. */
     image_url?: string;
@@ -65,6 +72,10 @@ export interface Ad {
     object_type?: string;
     body?: string;
     title?: string;
+    object_story_spec?: {
+      video_data?: { video_id?: string; image_url?: string; image_hash?: string };
+      link_data?: { picture?: string; image_hash?: string };
+    };
   };
   created_time?: string;
 }
@@ -108,7 +119,7 @@ const AD_FIELDS = [
   'effective_status',
   'adset_id',
   'campaign_id',
-  'creative{id,name,thumbnail_url,image_url,video_id,object_type,body,title}',
+  'creative{id,name,thumbnail_url,image_url,video_id,object_type,body,title,object_story_spec}',
   'created_time',
 ].join(',');
 
@@ -161,6 +172,36 @@ export async function listAds(
     params: { fields: AD_FIELDS, ...filtroStatus(options.apenasAtivos ?? false) },
     maxPages: 3,
   });
+}
+
+/**
+ * Miniatura do anuncio, na melhor fonte disponivel.
+ *
+ * A ordem importa. `thumbnail_url` parece o campo certo, mas em video sem
+ * capa definida a Meta repete a mesma imagem de fallback para criativos
+ * diferentes — o painel entao mostra a logo da pagina em todos os anuncios.
+ * A capa real vem do object_story_spec, que varia por criativo.
+ */
+export function miniatura(ad: Ad): string | null {
+  const c = ad.creative;
+  if (!c) return null;
+
+  const story = c.object_story_spec;
+  const url =
+    story?.video_data?.image_url ??
+    story?.link_data?.picture ??
+    c.image_url ??
+    c.thumbnail_url ??
+    null;
+
+  if (!url) return null;
+
+  // Tudo passa pelo proxy, por dois motivos:
+  //   - facebook.com/ads/image responde 302 para o CDN, e o navegador nao
+  //     segue esse redirect cross-origin;
+  //   - as URLs de CDN vem com assinatura que expira, e a imagem some da tela
+  //     sem erro visivel.
+  return `/api/meta/thumb?src=${encodeURIComponent(url)}`;
 }
 
 /** Verba em centavos: diaria, ou vitalicia quando nao ha diaria. */

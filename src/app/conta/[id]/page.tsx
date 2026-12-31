@@ -15,6 +15,7 @@ import {
   statusPt,
   objetivoPt,
   verba,
+  miniatura,
   type Campaign,
   type AdSet,
   type Ad,
@@ -290,14 +291,9 @@ export default async function ContaPage({
                   {anunciosDoConjunto.map((ad) => (
                     <div className="anuncio" key={ad.id}>
                       <div className="ad-id">
-                        {ad.creative?.thumbnail_url ? (
+                        {miniatura(ad) ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            className="thumb"
-                            src={ad.creative.thumbnail_url}
-                            alt=""
-                            loading="lazy"
-                          />
+                          <img className="thumb" src={miniatura(ad)!} alt="" loading="lazy" />
                         ) : (
                           <span className="thumb vazio">
                             {ad.creative?.object_type === 'VIDEO' ? '▶' : '—'}
