@@ -767,3 +767,239 @@ body {
     padding-left: 28px;
   }
 }
+
+/* --- Grade de métricas ---
+   Colunas de largura fixa para que os números de linhas diferentes fiquem
+   alinhados verticalmente e dê para comparar passando o olho. */
+
+.camp-head,
+.conj-head,
+.anuncio {
+  align-items: flex-start;
+}
+
+.camp-id,
+.ad-id {
+  min-width: 190px;
+  flex: 1;
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 2px 14px;
+  flex: 2.4;
+  min-width: 0;
+}
+
+.cel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.cel-v {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cel-r {
+  margin-top: 1px;
+  color: var(--text-faint);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-align: right;
+  max-width: 100%;
+}
+
+.anuncio .cel-v {
+  font-size: 12px;
+}
+
+/* --- Miniatura do criativo --- */
+
+.ad-id {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+
+.thumb {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--surface-hi);
+}
+
+.thumb.vazio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  font-size: 15px;
+}
+
+.ad-nome {
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* --- Área de criativos --- */
+
+.drop {
+  padding: 22px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.drop:hover,
+.drop.sobre {
+  border-color: var(--info);
+  background: color-mix(in srgb, var(--info) 6%, transparent);
+}
+
+.drop-titulo {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.drop-dica {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.arquivos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.arq {
+  position: relative;
+  width: 86px;
+}
+
+.arq img,
+.arq .arq-icone {
+  display: block;
+  width: 86px;
+  height: 86px;
+  object-fit: cover;
+  border-radius: 5px;
+  background: var(--surface-hi);
+}
+
+.arq .arq-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  font-size: 22px;
+}
+
+.arq-nome {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-faint);
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arq-tirar {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: var(--critico);
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .camp-head,
+  .conj-head,
+  .anuncio {
+    flex-direction: column;
+  }
+
+  .grade {
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    margin-top: 8px;
+  }
+
+  .cel {
+    align-items: flex-start;
+  }
+
+  .cel-r {
+    text-align: left;
+  }
+}
+
+/* --- Proposta de anúncio --- */
+
+.cri-bloco {
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--bg);
+  border-radius: 5px;
+  white-space: normal;
+}
+
+.cri-desc {
+  margin: 5px 0 0;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.cri-obs {
+  margin: 7px 0 0;
+  padding-left: 17px;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.cri-campo {
+  margin-top: 13px;
+  white-space: normal;
+}
+
+.cri-rot {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--text-faint);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cri-copy {
+  padding: 9px 11px;
+  background: var(--bg);
+  border-left: 2px solid var(--info);
+  border-radius: 0 4px 4px 0;
+  font-size: 13px;
+  line-height: 1.55;
+}

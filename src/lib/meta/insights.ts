@@ -51,6 +51,12 @@ export interface InsightRow {
   cpm?: string;
   reach?: string;
   frequency?: string;
+  /** Cliques no LINK — diferente de `clicks`, que conta clique em qualquer lugar. */
+  inline_link_clicks?: string;
+  inline_link_click_ctr?: string;
+  cost_per_inline_link_click?: string;
+  /** Custo por tipo de acao: de onde sai o custo por resultado. */
+  cost_per_action_type?: ActionValue[];
   actions?: ActionValue[];
   action_values?: ActionValue[];
   purchase_roas?: ActionValue[];
@@ -78,6 +84,10 @@ const INSIGHT_FIELDS = [
   'actions',
   'action_values',
   'purchase_roas',
+  'inline_link_clicks',
+  'inline_link_click_ctr',
+  'cost_per_inline_link_click',
+  'cost_per_action_type',
 ].join(',');
 
 /**
@@ -117,6 +127,78 @@ export async function getInsights(
     params,
     maxPages: options.maxPages ?? 5,
   });
+}
+
+/**
+ * Qual acao conta como "resultado", por objetivo de campanha.
+ *
+ * A Meta devolve dezenas de action_types na mesma linha (post_engagement,
+ * video_view, link_click...). Somar tudo infla o numero e torna o custo por
+ * resultado inutil. Cada objetivo tem UM resultado que importa.
+ */
+const RESULTADO_POR_OBJETIVO: Record<string, string[]> = {
+  OUTCOME_SALES: ['purchase', 'omni_purchase'],
+  OUTCOME_LEADS: [
+    'lead',
+    'onsite_conversion.lead_grouped',
+    'offsite_conversion.fb_pixel_lead',
+    'onsite_conversion.messaging_conversation_started_7d',
+  ],
+  OUTCOME_TRAFFIC: ['link_click'],
+  OUTCOME_ENGAGEMENT: [
+    'onsite_conversion.messaging_conversation_started_7d',
+    'post_engagement',
+  ],
+  OUTCOME_AWARENESS: ['reach'],
+  OUTCOME_APP_PROMOTION: ['app_install', 'omni_app_install'],
+};
+
+export interface Resultado {
+  /** Nome legivel do que foi contado. */
+  rotulo: string;
+  quantidade: number;
+  /** Custo por resultado, em unidades da moeda. Null sem resultado. */
+  custo: number | null;
+}
+
+const ROTULO_ACAO: Record<string, string> = {
+  purchase: 'compras',
+  omni_purchase: 'compras',
+  lead: 'leads',
+  'onsite_conversion.lead_grouped': 'leads',
+  'offsite_conversion.fb_pixel_lead': 'leads',
+  'onsite_conversion.messaging_conversation_started_7d': 'conversas',
+  link_click: 'cliques no link',
+  post_engagement: 'engajamentos',
+  app_install: 'instalações',
+  omni_app_install: 'instalações',
+};
+
+/**
+ * Extrai o resultado principal de uma linha, conforme o objetivo.
+ *
+ * Usa o custo que a propria Meta calculou (cost_per_action_type) quando
+ * existe, em vez de dividir gasto por quantidade: a Meta aplica janelas de
+ * atribuicao que a divisao simples ignora.
+ */
+export function resultadoPrincipal(row: InsightRow, objetivo?: string): Resultado | null {
+  const candidatos = RESULTADO_POR_OBJETIVO[objetivo ?? ''] ?? ['purchase', 'lead', 'link_click'];
+
+  for (const tipo of candidatos) {
+    const qtd = sumAction(row, tipo);
+    if (qtd <= 0) continue;
+
+    const daMeta = row.cost_per_action_type?.find((a) => a.action_type === tipo);
+    const gasto = Number(row.spend || 0);
+
+    return {
+      rotulo: ROTULO_ACAO[tipo] ?? tipo,
+      quantidade: qtd,
+      custo: daMeta ? Number(daMeta.value) : gasto > 0 ? gasto / qtd : null,
+    };
+  }
+
+  return null;
 }
 
 /** Valor em unidades monetarias -> texto legivel. Nao divide por 100. */

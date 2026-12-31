@@ -46,6 +46,7 @@ Setup da Meta passo a passo: [docs/setup-meta.md](docs/setup-meta.md).
 | `/api/meta/structure?account=X` | Estrutura da conta em JSON |
 | `/api/ia/analise` (POST) | Claude analisa o desempenho da conta |
 | `/api/ia/instrucao` (POST) | Claude interpreta uma instrução e devolve o plano — **não aplica nada** |
+| `/api/ia/criativos` (POST) | Claude analisa criativos enviados e propõe o anúncio — **não envia à Meta** |
 
 ## Deploy na Vercel
 

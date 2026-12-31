@@ -1,8 +1,8 @@
 /**
  * Tela de uma conta: campanhas, conjuntos e anuncios, com o painel da IA.
  *
- * Server Component busca os dados; a parte interativa (analise e instrucao)
- * vive em AssistenteIA, que e Client Component.
+ * Server Component busca os dados; a parte interativa (analise, instrucao e
+ * criativos) vive em AssistenteIA, que e Client Component.
  */
 
 import Link from 'next/link';
@@ -19,8 +19,14 @@ import {
   type AdSet,
   type Ad,
 } from '@/lib/meta/structure';
-import { getInsights, summarize, formatUnits, type DatePreset } from '@/lib/meta/insights';
-
+import {
+  getInsights,
+  summarize,
+  formatUnits,
+  resultadoPrincipal,
+  type DatePreset,
+  type InsightRow,
+} from '@/lib/meta/insights';
 import { MetaApiError } from '@/lib/meta/client';
 import AssistenteIA from './AssistenteIA';
 
@@ -35,18 +41,12 @@ const PERIODOS: Array<{ v: DatePreset; r: string }> = [
   { v: 'this_month', r: 'Este mês' },
 ];
 
-/** Métrica consolidada por id de objeto, para casar com a estrutura. */
-function porId(rows: Awaited<ReturnType<typeof getInsights>>) {
-  const mapa = new Map<string, { spend: number; clicks: number; impressions: number }>();
+/** Indexa as linhas de insight por id de objeto, para casar com a estrutura. */
+function indexar(rows: InsightRow[]): Map<string, InsightRow> {
+  const mapa = new Map<string, InsightRow>();
   for (const r of rows) {
     const id = r.ad_id ?? r.adset_id ?? r.campaign_id;
-    if (!id) continue;
-    const atual = mapa.get(id) ?? { spend: 0, clicks: 0, impressions: 0 };
-    mapa.set(id, {
-      spend: atual.spend + Number(r.spend || 0),
-      clicks: atual.clicks + Number(r.clicks || 0),
-      impressions: atual.impressions + Number(r.impressions || 0),
-    });
+    if (id) mapa.set(id, r);
   }
   return mapa;
 }
@@ -58,6 +58,31 @@ function Chip({ status }: { status: string }) {
     <span className={`selo ${ativo ? 'ativa' : ruim ? 'parada' : 'neutro'}`}>
       {statusPt(status)}
     </span>
+  );
+}
+
+/** "cliques no link" -> "clique no link". Rotulo de custo fica no singular. */
+function singular(r: string): string {
+  if (r === 'cliques no link') return 'clique';
+  if (r === 'compras') return 'compra';
+  if (r === 'leads') return 'lead';
+  if (r === 'conversas') return 'conversa';
+  if (r === 'engajamentos') return 'engaj.';
+  if (r === 'instalações') return 'instalação';
+  return r.replace(/s$/, '');
+}
+
+function maiuscula(r: string): string {
+  return r.charAt(0).toUpperCase() + r.slice(1);
+}
+
+/** Uma celula da grade. Valor ausente vira travessao, nunca zero. */
+function Cel({ r, v }: { r: string; v: string | null }) {
+  return (
+    <div className="cel">
+      <span className="cel-v mono">{v ?? '—'}</span>
+      <span className="cel-r">{r}</span>
+    </div>
   );
 }
 
@@ -77,7 +102,7 @@ export default async function ContaPage({
   let campanhas: Campaign[] = [];
   let conjuntos: AdSet[] = [];
   let anuncios: Ad[] = [];
-  let metricas = new Map<string, { spend: number; clicks: number; impressions: number }>();
+  let metricas = new Map<string, InsightRow>();
   let resumo: ReturnType<typeof summarize> | null = null;
   let erro: string | null = null;
 
@@ -95,21 +120,59 @@ export default async function ContaPage({
     campanhas = camp;
     conjuntos = conj;
     anuncios = ads;
-    metricas = porId([...insCamp, ...insAdset, ...insAd]);
+    metricas = indexar([...insCamp, ...insAdset, ...insAd]);
     resumo = summarize(insCamp);
   } catch (e) {
     erro = e instanceof MetaApiError ? `[${e.code}] ${e.message}` : String(e);
   }
 
   const moeda = conta?.currency ?? 'BRL';
+  const objetivoDe = new Map(campanhas.map((c) => [c.id, c.objective]));
 
-  function Metrica({ id: objId }: { id: string }) {
-    const m = metricas.get(objId);
-    if (!m || m.spend === 0) return <span className="sem-dado">sem gasto no período</span>;
+  /** Grade de métricas de um objeto. Objetivo define o custo por resultado. */
+  function Grade({ objId, objetivo }: { objId: string; objetivo?: string }) {
+    const r = metricas.get(objId);
+    if (!r || Number(r.spend || 0) === 0) {
+      return <div className="sem-dado">sem gasto no período</div>;
+    }
+
+    const res = resultadoPrincipal(r, objetivo);
+    const num = (v?: string) => (v ? Number(v) : null);
+    const cpc = num(r.cpc);
+    const cpm = num(r.cpm);
+    const ctr = num(r.ctr);
+    const custoLink = num(r.cost_per_inline_link_click);
+
+    // Em campanha de trafego o resultado JA e o clique no link. Repetir a
+    // coluna gastaria espaco dizendo a mesma coisa duas vezes.
+    const resEhLink = res?.rotulo === 'cliques no link';
+
     return (
-      <span className="mini mono">
-        {formatUnits(m.spend, moeda)} · {m.clicks} cliques · {m.impressions} impr.
-      </span>
+      <div className="grade">
+        <Cel r="Gasto" v={formatUnits(Number(r.spend), moeda)} />
+        {res && (
+          <>
+            <Cel
+              r={`Custo / ${singular(res.rotulo)}`}
+              v={res.custo !== null ? formatUnits(res.custo, moeda) : null}
+            />
+            <Cel r={maiuscula(res.rotulo)} v={String(res.quantidade)} />
+          </>
+        )}
+        {!resEhLink && (
+          <>
+            <Cel r="Cliques link" v={r.inline_link_clicks ?? null} />
+            <Cel
+              r="Custo / clique"
+              v={custoLink !== null ? formatUnits(custoLink, moeda) : null}
+            />
+          </>
+        )}
+        <Cel r="CPC" v={cpc !== null ? formatUnits(cpc, moeda) : null} />
+        <Cel r="CPM" v={cpm !== null ? formatUnits(cpm, moeda) : null} />
+        <Cel r="CTR" v={ctr !== null ? `${ctr.toFixed(2)}%` : null} />
+        <Cel r="Impressões" v={r.impressions ? Number(r.impressions).toLocaleString('pt-BR') : null} />
+      </div>
     );
   }
 
@@ -138,9 +201,12 @@ export default async function ContaPage({
               <span className="l">CPC</span>
             </div>
             <div className="count">
-              <span className="n">{resumo.roas?.toFixed(2) ?? '—'}</span>
-              <span className="l">ROAS</span>
+              <span className="n">{resumo.ctr ? `${resumo.ctr.toFixed(2)}%` : '—'}</span>
+              <span className="l">CTR</span>
             </div>
+            <a className="sair" href="/sair">
+              Sair
+            </a>
           </div>
         )}
       </header>
@@ -190,43 +256,62 @@ export default async function ContaPage({
         return (
           <section className="camp" key={c.id}>
             <div className="camp-head">
-              <div>
+              <div className="camp-id">
                 <span className="camp-nome">{c.name}</span>
                 <div className="mini">
                   <Chip status={c.effective_status} /> · {objetivoPt(c.objective)}
-                  {v && ` · ${v.tipo === 'diaria' ? 'diária' : 'total'} ${formatCurrency(v.valor, moeda)}`}
+                  {v &&
+                    ` · ${v.tipo === 'diaria' ? 'diária' : 'total'} ${formatCurrency(v.valor, moeda)}`}
                 </div>
               </div>
-              <Metrica id={c.id} />
+              <Grade objId={c.id} objetivo={c.objective} />
             </div>
 
             {meus.map((a) => {
               const anunciosDoConjunto = anuncios.filter((ad) => ad.adset_id === a.id);
               const va = verba(a);
+              const objetivo = objetivoDe.get(a.campaign_id);
 
               return (
                 <div className="conj" key={a.id}>
                   <div className="conj-head">
-                    <div>
+                    <div className="camp-id">
                       <span className="conj-nome">{a.name}</span>
                       <div className="mini">
                         <Chip status={a.effective_status} />
-                        {va && ` · ${va.tipo === 'diaria' ? 'diária' : 'total'} ${formatCurrency(va.valor, moeda)}`}
+                        {va &&
+                          ` · ${va.tipo === 'diaria' ? 'diária' : 'total'} ${formatCurrency(va.valor, moeda)}`}
                         {a.optimization_goal && ` · ${a.optimization_goal}`}
                       </div>
                     </div>
-                    <Metrica id={a.id} />
+                    <Grade objId={a.id} objetivo={objetivo} />
                   </div>
 
                   {anunciosDoConjunto.map((ad) => (
                     <div className="anuncio" key={ad.id}>
-                      <div>
-                        <span>{ad.name}</span>
-                        <div className="mini">
-                          <Chip status={ad.effective_status} />
+                      <div className="ad-id">
+                        {ad.creative?.thumbnail_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            className="thumb"
+                            src={ad.creative.thumbnail_url}
+                            alt=""
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="thumb vazio">
+                            {ad.creative?.object_type === 'VIDEO' ? '▶' : '—'}
+                          </span>
+                        )}
+                        <div>
+                          <span className="ad-nome">{ad.name}</span>
+                          <div className="mini">
+                            <Chip status={ad.effective_status} />
+                            {ad.creative?.object_type && ` · ${ad.creative.object_type}`}
+                          </div>
                         </div>
                       </div>
-                      <Metrica id={ad.id} />
+                      <Grade objId={ad.id} objetivo={objetivo} />
                     </div>
                   ))}
                 </div>

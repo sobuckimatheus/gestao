@@ -57,8 +57,14 @@ export interface Ad {
   creative?: {
     id: string;
     name?: string;
+    /** Miniatura. Presente tambem em video (a Meta gera o frame). */
     thumbnail_url?: string;
-    object_story_spec?: Record<string, unknown>;
+    /** So em criativo de imagem; video traz video_id. */
+    image_url?: string;
+    video_id?: string;
+    object_type?: string;
+    body?: string;
+    title?: string;
   };
   created_time?: string;
 }
@@ -102,7 +108,7 @@ const AD_FIELDS = [
   'effective_status',
   'adset_id',
   'campaign_id',
-  'creative{id,name,thumbnail_url,object_story_spec}',
+  'creative{id,name,thumbnail_url,image_url,video_id,object_type,body,title}',
   'created_time',
 ].join(',');
 

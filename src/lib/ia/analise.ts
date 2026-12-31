@@ -221,3 +221,120 @@ ${schema}
     };
   }
 }
+
+/** Criativo enviado pelo gestor, ja em base64 para ir no prompt. */
+export interface CriativoEnviado {
+  nome: string;
+  tipo: string;
+  /** Conteudo em base64, sem o prefixo data:. */
+  dados: string;
+}
+
+export interface PlanoCriativo {
+  /** O que a IA viu em cada arquivo. */
+  criativos: Array<{ arquivo: string; descricao: string; observacoes: string[] }>;
+  /** Para onde o anuncio iria. */
+  destino: { conjunto: string; conjuntoId?: string; motivo: string };
+  /** Copy sugerida. */
+  copy: { texto: string; titulo?: string; descricao?: string; cta?: string };
+  faltou: string[];
+  avisos: string[];
+}
+
+/**
+ * Analisa criativos enviados e monta a proposta de anuncio.
+ *
+ * Claude le as imagens de verdade — por isso a descricao fala do que esta
+ * no arquivo, nao do nome dele. Video entra so pelo nome e pelo contexto,
+ * porque a API recebe imagem, nao video.
+ */
+export async function analisarCriativos(
+  criativos: CriativoEnviado[],
+  instrucao: string,
+  dados: DadosAnalise,
+): Promise<PlanoCriativo> {
+  const schema = `{
+  "criativos": [{"arquivo":"nome do arquivo","descricao":"o que aparece no criativo","observacoes":["ponto forte ou problema para anúncio"]}],
+  "destino": {"conjunto":"nome do conjunto","conjuntoId":"id","motivo":"por que esse"},
+  "copy": {"texto":"texto principal","titulo":"título","descricao":"descrição","cta":"botão sugerido"},
+  "faltou": ["o que o gestor precisa informar"],
+  "avisos": ["risco ou problema no criativo"]
+}`;
+
+  const imagens = criativos.filter((c) => c.tipo.startsWith('image/'));
+  const outros = criativos.filter((c) => !c.tipo.startsWith('image/'));
+
+  const conteudo: Anthropic.ContentBlockParam[] = [];
+
+  for (const img of imagens) {
+    conteudo.push({
+      type: 'image',
+      source: {
+        type: 'base64',
+        media_type: img.tipo as 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp',
+        data: img.dados,
+      },
+    });
+    conteudo.push({ type: 'text', text: `(arquivo acima: ${img.nome})` });
+  }
+
+  if (outros.length) {
+    conteudo.push({
+      type: 'text',
+      text: `ARQUIVOS NÃO-IMAGEM (não consigo ver o conteúdo, só o nome): ${outros
+        .map((o) => `${o.nome} (${o.tipo})`)
+        .join(', ')}`,
+    });
+  }
+
+  conteudo.push({
+    type: 'text',
+    text: `INSTRUÇÃO DO GESTOR:\n"${instrucao}"\n\n---\nESTADO DA CONTA:\n${montarDados(dados)}`,
+  });
+
+  const stream = cliente().messages.stream({
+    model: MODELO,
+    max_tokens: 8000,
+    thinking: { type: 'adaptive' },
+    output_config: { effort: 'high' },
+    system: `${REGRAS}
+
+Sua tarefa é analisar os criativos enviados e PROPOR um anúncio — sem criá-lo.
+
+Responda SOMENTE com JSON válido neste formato:
+${schema}
+
+- Descreva o que você realmente vê na imagem, não o que o nome do arquivo sugere.
+- Para arquivos que você não consegue ver (vídeo, PDF), diga isso em "observacoes" e não invente o conteúdo.
+- Escolha o conjunto de destino entre os que existem nos dados. Se a instrução não deixar claro, ponha a dúvida em "faltou" e escolha o mais plausível explicando no motivo.
+- A copy deve caber nos limites da Meta: texto principal até 125 caracteres para não truncar, título até 40.
+- Aponte em "avisos" problemas que reprovam ou prejudicam: texto demais na imagem, promessa exagerada, baixa resolução, formato errado para o posicionamento.`,
+    messages: [{ role: 'user', content: conteudo }],
+  });
+
+  const resposta = await stream.finalMessage();
+
+  if (resposta.stop_reason === 'refusal') {
+    throw new Error('O modelo recusou analisar este material.');
+  }
+
+  const texto = resposta.content
+    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+    .map((b) => b.text)
+    .join('')
+    .trim();
+
+  const limpo = texto.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+
+  try {
+    return JSON.parse(limpo) as PlanoCriativo;
+  } catch {
+    return {
+      criativos: [],
+      destino: { conjunto: '—', motivo: 'Não consegui estruturar a resposta.' },
+      copy: { texto: '' },
+      faltou: ['Tente de novo descrevendo melhor o que quer fazer com estes criativos.'],
+      avisos: [texto.slice(0, 300)],
+    };
+  }
+}
