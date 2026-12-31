@@ -44,11 +44,15 @@ export async function POST(request: NextRequest) {
   const nivel = (body.nivel ?? 'campaign') as Level;
 
   try {
-    const [conta, campanhas, conjuntos, insights] = await Promise.all([
+    const [conta, campanhas, conjuntos, insCamp, insAdset, insAd] = await Promise.all([
       getAdAccount(body.account),
       listCampaigns(body.account),
       listAdSets(body.account, { deConta: true }),
-      getInsights(body.account, { level: nivel, datePreset: preset }),
+      getInsights(body.account, { level: 'campaign', datePreset: preset }),
+      getInsights(body.account, { level: 'adset', datePreset: preset }),
+      nivel === 'ad'
+        ? getInsights(body.account, { level: 'ad', datePreset: preset })
+        : Promise.resolve([]),
     ]);
 
     const texto = await analisar(
@@ -58,8 +62,8 @@ export async function POST(request: NextRequest) {
         periodo: preset,
         campanhas,
         conjuntos,
-        insights,
-        resumo: summarize(insights),
+        insights: [...insCamp, ...insAdset, ...insAd],
+        resumo: summarize(insCamp),
       },
       body.pergunta,
     );

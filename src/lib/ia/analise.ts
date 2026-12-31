@@ -91,8 +91,14 @@ function montarDados(d: DadosAnalise): string {
     }
   }
 
-  linhas.push('', 'DESEMPENHO POR LINHA (gasto/receita em unidades da moeda):');
+  linhas.push(
+    '',
+    'DESEMPENHO (gasto/receita em unidades da moeda). O nível de cada linha vem marcado:',
+  );
   for (const r of d.insights) {
+    // Sem o nivel explicito, a IA nao sabe se a linha e da campanha ou do
+    // conjunto, e acaba atribuindo o resultado ao objeto errado.
+    const nivel = r.ad_id ? 'ANÚNCIO' : r.adset_id ? 'CONJUNTO' : 'CAMPANHA';
     const nome = r.ad_name ?? r.adset_name ?? r.campaign_name ?? r.account_name ?? '?';
     const id = r.ad_id ?? r.adset_id ?? r.campaign_id ?? '';
     const compras =
@@ -105,7 +111,7 @@ function montarDados(d: DadosAnalise): string {
     const leads =
       r.actions?.filter((a) => a.action_type === 'lead').reduce((t, a) => t + Number(a.value), 0) ?? 0;
     linhas.push(
-      `  [${id}] ${nome} | gasto=${r.spend} impr=${r.impressions} cliques=${r.clicks} ctr=${r.ctr ?? 'n/d'} compras=${compras} receita=${receita} leads=${leads}`,
+      `  ${nivel} [${id}] ${nome} | gasto=${r.spend} impr=${r.impressions} cliques=${r.clicks} cliquesLink=${r.inline_link_clicks ?? 'n/d'} ctr=${r.ctr ?? 'n/d'} compras=${compras} receita=${receita} leads=${leads}`,
     );
   }
 

@@ -98,11 +98,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const [conta, campanhas, conjuntos, insights] = await Promise.all([
+    const [conta, campanhas, conjuntos, insCamp, insAdset, insAd] = await Promise.all([
       getAdAccount(account),
       listCampaigns(account),
       listAdSets(account, { deConta: true }),
       getInsights(account, { level: 'campaign', datePreset: preset }),
+      getInsights(account, { level: 'adset', datePreset: preset }),
+      getInsights(account, { level: 'ad', datePreset: preset }),
     ]);
 
     const plano = await analisarCriativos(criativos, instrucao, {
@@ -111,8 +113,8 @@ export async function POST(request: NextRequest) {
       periodo: preset,
       campanhas,
       conjuntos,
-      insights,
-      resumo: summarize(insights),
+      insights: [...insCamp, ...insAdset, ...insAd],
+      resumo: summarize(insCamp),
     });
 
     return NextResponse.json({ plano, aplicado: false, conta: conta.name });
